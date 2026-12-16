@@ -19,8 +19,6 @@ Las extensiones son APKs de Android (Kotlin + OkHttp + Jsoup). En escritorio las
 Suwayomi-Server (MPL-2.0) en una JVM, escuchando solo en `127.0.0.1`, en un puerto libre y con
 datos en `%APPDATA%\com.mangareader.desktop\engine`.
 
-La explicación completa, con el recorrido de una búsqueda de punta a punta, está en
-[docs/ARQUITECTURA.md](docs/ARQUITECTURA.md).
 
 ## Requisitos
 
