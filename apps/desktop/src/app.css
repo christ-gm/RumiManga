@@ -1,0 +1,261 @@
+/* Estilos globales.
+   - Tamaños de texto en rem (sin fijar el tamaño raíz) para respetar el tamaño
+     de letra del sistema y el zoom.
+   - Colores: cada tema es solo un tono (--hue) y una saturación (--chroma); el
+     resto se calcula en OKLCH, en versión clara y oscura con light-dark(). */
+
+/* ---------- temas ---------- */
+:root {
+  --hue: 270;
+  --chroma: 0.15;
+}
+:root[data-theme="menta"] { --hue: 165; --chroma: 0.12; }
+:root[data-theme="lavanda"] { --hue: 305; --chroma: 0.14; }
+:root[data-theme="crepusculo"] { --hue: 340; --chroma: 0.15; }
+:root[data-theme="fresa"] { --hue: 15; --chroma: 0.17; }
+:root[data-theme="ambar"] { --hue: 65; --chroma: 0.14; }
+:root[data-theme="bosque"] { --hue: 140; --chroma: 0.1; }
+:root[data-theme="turquesa"] { --hue: 200; --chroma: 0.12; }
+:root[data-theme="oceano"] { --hue: 240; --chroma: 0.15; }
+:root[data-theme="grafito"] { --chroma: 0; }
+
+/* ---------- claro / oscuro ---------- */
+:root {
+  /* Sigue al sistema; Ajustes cambia el <meta name="color-scheme"> y estas
+     reglas lo reflejan (el meta solo, sin esto, no tendría efecto). */
+  color-scheme: light dark;
+  &:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
+  &:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
+
+  --h: var(--hue);
+  --h2: calc(var(--hue) + 45); /* segundo tono, para degradados */
+  --c-soft: calc(var(--chroma) * 0.12);
+
+  --bg: light-dark(oklch(0.975 var(--c-soft) var(--h)), oklch(0.165 var(--c-soft) var(--h)));
+  --surface: light-dark(oklch(0.995 calc(var(--c-soft) * 0.5) var(--h)), oklch(0.205 var(--c-soft) var(--h)));
+  --surface-2: light-dark(oklch(0.94 calc(var(--c-soft) * 0.9) var(--h)), oklch(0.265 calc(var(--c-soft) * 1.3) var(--h)));
+  --text: light-dark(oklch(0.22 0.02 var(--h)), oklch(0.955 0.008 var(--h)));
+  /* ≥ 4.5:1 sobre --bg y --surface en ambos esquemas */
+  --muted: light-dark(oklch(0.47 0.025 var(--h)), oklch(0.75 0.02 var(--h)));
+  /* ≥ 3:1: borde visible de los controles */
+  --control-border: light-dark(oklch(0.62 0.03 var(--h)), oklch(0.55 0.03 var(--h)));
+  --accent: light-dark(oklch(0.5 var(--chroma) var(--h)), oklch(0.78 var(--chroma) var(--h)));
+  --accent-2: light-dark(oklch(0.52 var(--chroma) var(--h2)), oklch(0.74 var(--chroma) var(--h2)));
+  --on-accent: light-dark(oklch(0.99 0 0), oklch(0.2 0.04 var(--h)));
+  --accent-soft: color-mix(in oklab, var(--accent) 16%, transparent);
+  --danger: light-dark(oklch(0.52 0.19 25), oklch(0.76 0.15 25));
+  --success: light-dark(oklch(0.5 0.13 150), oklch(0.78 0.14 150));
+  --focus: light-dark(oklch(0.42 0.18 var(--h)), oklch(0.88 0.16 90));
+  --shadow: light-dark(oklch(0.3 0.05 var(--h) / 0.14), oklch(0 0 0 / 0.45));
+
+  /* Gótica japonesa de títulos de manga: solo marca y títulos de pantalla. */
+  --font-display: "Dela Gothic One", "Segoe UI Black", system-ui, sans-serif;
+  --radius: 12px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --cover-min: 9.5rem;
+
+  accent-color: var(--accent);
+  scrollbar-color: color-mix(in oklab, var(--text) 35%, transparent) transparent;
+}
+
+/* Fondo negro puro (pantallas OLED): solo afecta al esquema oscuro. */
+:root[data-amoled] {
+  --bg: light-dark(oklch(0.975 var(--c-soft) var(--h)), oklch(0 0 0));
+  --surface: light-dark(oklch(0.995 calc(var(--c-soft) * 0.5) var(--h)), oklch(0.15 var(--c-soft) var(--h)));
+  --surface-2: light-dark(oklch(0.94 calc(var(--c-soft) * 0.9) var(--h)), oklch(0.22 calc(var(--c-soft) * 1.3) var(--h)));
+}
+
+/* ---------- base ---------- */
+body {
+  margin: 0;
+  font-family: system-ui, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+  transition: background-color 0.3s, color 0.3s;
+}
+
+h1 { font-family: var(--font-display); font-size: 1.75rem; font-weight: 400; letter-spacing: 0.005em; line-height: 1.2; margin: 0 0 1rem; text-wrap: balance; }
+h2 { font-size: 1rem; line-height: 1.3; margin: 1.5rem 0 0.6rem; text-wrap: balance; }
+h1[tabindex="-1"]:focus { outline: none; }
+a { color: var(--accent); }
+::selection { background: color-mix(in oklab, var(--accent) 35%, transparent); }
+
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* Íconos (Lucide, SVG en línea): escalan con el texto y heredan su color. */
+.lucide-icon { inline-size: 1.15em; block-size: 1.15em; flex: none; }
+
+/* ---------- controles ---------- */
+button, input, select {
+  font: inherit;
+  color: var(--text);
+  border: 1px solid var(--control-border);
+  border-radius: 10px;
+}
+button, .btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.45em;
+  background: var(--surface-2);
+  padding: 0.45em 0.95em;
+  min-block-size: 2.35rem;
+  box-sizing: border-box;
+  cursor: pointer;
+  font-weight: 550;
+  /* Transformación identidad: el :active no crea un contexto de apilamiento nuevo. */
+  scale: 1;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, scale 0.15s var(--ease-out);
+}
+.btn { color: var(--text); text-decoration: none; border: 1px solid var(--control-border); border-radius: 10px; }
+button:hover:not(:disabled), .btn:hover { border-color: var(--accent); background: color-mix(in oklab, var(--accent) 10%, var(--surface-2)); }
+button:active:not(:disabled), .btn:active { scale: 0.97; }
+button:disabled { opacity: 0.55; cursor: default; }
+button.primary, .btn.primary {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  border-color: transparent; color: var(--on-accent); font-weight: 650;
+}
+button.primary:hover:not(:disabled), .btn.primary:hover {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  border-color: transparent; filter: brightness(1.06);
+}
+button.danger { background: var(--danger); border-color: var(--danger); color: var(--on-accent); font-weight: 650; }
+/* Igual para <button> y para enlaces con aspecto de botón (.btn). */
+button.ghost, .btn.ghost { background: transparent; border-color: transparent; }
+button.ghost:hover:not(:disabled), .btn.ghost:hover { background: var(--accent-soft); border-color: transparent; }
+/* Botón solo con ícono: cuadrado. Necesita aria-label y title (el title es
+   el texto que ve quien usa mouse). */
+button.icon-only, .btn.icon-only { padding: 0; inline-size: 2.35rem; }
+
+input:not([type="checkbox"], [type="radio"], [type="range"]), select {
+  background: var(--surface);
+  padding: 0.5em 0.8em;
+  transition: border-color 0.2s;
+}
+input:not([type="checkbox"], [type="radio"], [type="range"]):hover, select:hover { border-color: var(--accent); }
+input[type="checkbox"], input[type="radio"] { inline-size: 1.1em; block-size: 1.1em; margin: 0; }
+
+/* Validación: el error se muestra solo después de que el usuario interactuó. */
+input:user-invalid { border-color: var(--danger); }
+.error-msg { display: none; color: var(--danger); margin: 0.35rem 0 0; }
+input:user-invalid ~ .error-msg { display: block; }
+
+.muted { color: var(--muted); }
+.error { color: var(--danger); display: flex; align-items: center; gap: 0.4em; }
+
+.chip {
+  display: inline-flex; align-items: center; gap: 0.3em;
+  font-size: 0.75rem; font-weight: 600;
+  background: var(--accent-soft); color: var(--text);
+  padding: 0.2rem 0.65rem; border-radius: 99px;
+}
+
+/* Barra de progreso nativa con estilo propio (WebKit y Firefox en reglas
+   separadas: agrupadas, el navegador descarta la regla entera). */
+progress {
+  appearance: none; border: 0 solid; overflow: clip;
+  border-radius: 99px; block-size: 0.3rem; inline-size: 100%;
+  background: color-mix(in oklab, var(--text) 16%, transparent);
+}
+progress::-webkit-progress-bar { background: transparent; }
+progress::-webkit-progress-value { background: var(--accent); border-radius: 99px; transition: inline-size 0.3s; }
+progress::-moz-progress-bar { background: var(--accent); border-radius: 99px; }
+
+/* Oculto a la vista pero presente para lectores de pantalla. */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* ---------- animaciones ---------- */
+@keyframes rise-in {
+  from { opacity: 0; translate: 0 0.6rem; }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+@keyframes shimmer {
+  from { background-position: -100vw 0; }
+  to { background-position: 100vw 0; }
+}
+
+/* ---------- esqueletos de carga ----------
+   Se aplican a los elementos reales (sin <div> de relleno) mientras el
+   contenedor tiene aria-busy="true". */
+.skeleton[aria-busy="true"] {
+  --skeleton-tone: color-mix(in oklab, var(--text) 12%, var(--surface));
+  --skeleton-highlight: color-mix(in oklab, var(--text) 22%, var(--surface));
+}
+@function --skeleton-bar(--i <number>: 0, --end <length-percentage>: 100%, --start <length>: 0px) {
+  --y: calc(var(--i) * (var(--bar-height) + var(--bar-gap)) + var(--bar-gap) / 2);
+  result: move to calc(var(--start) + var(--bar-radius)) var(--y),
+    hline to calc(var(--end) - var(--bar-radius)),
+    arc to var(--end) calc(var(--y) + var(--bar-radius)) of var(--bar-radius) var(--bar-radius) cw,
+    vline to calc(var(--y) + var(--bar-height) - var(--bar-radius)),
+    arc to calc(var(--end) - var(--bar-radius)) calc(var(--y) + var(--bar-height)) of var(--bar-radius) var(--bar-radius) cw,
+    hline to calc(var(--start) + var(--bar-radius)),
+    arc to var(--start) calc(var(--y) + var(--bar-height) - var(--bar-radius)) of var(--bar-radius) var(--bar-radius) cw,
+    vline to calc(var(--y) + var(--bar-radius)),
+    arc to calc(var(--start) + var(--bar-radius)) var(--y) of var(--bar-radius) var(--bar-radius) cw,
+    close;
+}
+.skeleton[aria-busy="true"] :is(h2, h3, p) {
+  --bar-height: 1.25cap;
+  --bar-radius: calc(var(--bar-height) / 4);
+  --bar-gap: calc(1lh - var(--bar-height));
+  --bars: shape(from 0 0, --skeleton-bar(0, 80%));
+  display: block;
+  min-block-size: 1lh;
+  max-block-size: 1lh;
+  overflow: hidden;
+  user-select: none;
+  color: transparent;
+  background-color: var(--skeleton-tone);
+  clip-path: var(--bars);
+}
+@supports not (clip-path: shape(from 0 0, close)) {
+  .skeleton[aria-busy="true"] :is(h2, h3, p) { border-radius: var(--bar-radius); }
+}
+.skeleton[aria-busy="true"] img {
+  background-color: var(--skeleton-tone);
+  object-position: -9999px 0;
+}
+.skeleton[aria-busy="true"] :is(button, .chip) {
+  color: transparent; border-color: transparent; background-image: none;
+  background-color: var(--skeleton-tone);
+}
+.skeleton[aria-busy="true"] :is(button, .chip) > * { visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton[aria-busy="true"] :is(h2, h3, p, img, button, .chip) {
+    background-image: linear-gradient(110deg, transparent 35%, var(--skeleton-highlight) 50%, transparent 65%);
+    background-attachment: fixed;
+    background-size: 100vw 100%;
+    background-repeat: no-repeat;
+    animation: shimmer 1.6s linear infinite;
+  }
+}
+
+/* Quien prefiere menos movimiento: sin animaciones ni transiciones de movimiento. */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Modo de alto contraste de Windows: los colores propios se reemplazan por
+   los del sistema; los indicadores se dibujan con bordes, no con sombras. */
+@media (forced-colors: active) {
+  button.primary, button.danger, .btn.primary { border-color: ButtonText; }
+  input:user-invalid { border-color: Mark; }
+  .skeleton[aria-busy="true"] { --skeleton-tone: GrayText; --skeleton-highlight: GrayText; }
+  .skeleton[aria-busy="true"] :is(h2, h3, p, img, button, .chip) { forced-color-adjust: none; }
+  progress { border: 1px solid CanvasText; }
+}
