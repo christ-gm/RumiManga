@@ -75,9 +75,10 @@ jobs:
           foreach ($t in $targets) {
             $file = Join-Path $repo $t.File
             $original = [System.IO.File]::ReadAllText($file)
-            $updated = $original -replace $t.Pattern, $t.Replace
-            if ($updated -eq $original) { throw "No se encontró la versión en $file" }
-            [System.IO.File]::WriteAllText($file, $updated)
+            # Ojo: comprobar que el patrón existe, no que el texto cambie
+            # (si el tag ya coincide con la versión, el reemplazo no cambia nada).
+            if ($original -notmatch $t.Pattern) { throw "No se encontró la versión en $file" }
+            [System.IO.File]::WriteAllText($file, ($original -replace $t.Pattern, $t.Replace))
           }
           Write-Host "Versión de la app: $version"
 
