@@ -1,0 +1,97 @@
+name: Release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]   # se ejecuta al subir v0.1.0, v0.2.0, etc.
+  workflow_dispatch:                  # botón manual en la pestaña Actions
+    inputs:
+      tag:
+        description: "Tag existente a publicar (p. ej. v0.1.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write          # necesario para crear el release
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  # Tag que se publica: el del push, o el indicado a mano en workflow_dispatch.
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      # 1. Bajar el código del tag que se publica (no la rama por defecto).
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      # 2. Instalar Node (para la interfaz) y guardar en caché sus paquetes.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+
+      # 3. Instalar Rust y guardar en caché lo compilado
+      #    (la segunda vez tarda mucho menos).
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      # 4. Descargar el motor Suwayomi con tu script.
+      #    No está en el repositorio (sidecar/bin/ se ignora), así que hay
+      #    que traerlo. El script ya verifica su SHA-256.
+      - name: Descargar motor
+        shell: pwsh
+        run: ./sidecar/fetch.ps1
+
+      # 5. Instalar los paquetes de la interfaz exactamente como en package-lock.json.
+      - name: Dependencias de la interfaz
+        working-directory: apps/desktop
+        run: npm ci
+
+      # 6. La versión del instalador sale del tag: v0.2.0 -> 0.2.0.
+      #    Así el tag, el instalador y el ejecutable nunca se desincronizan.
+      #    Si el tag no es vX.Y.Z, el job falla aquí y no publica nada.
+      - name: Sincronizar versión con el tag
+        shell: pwsh
+        run: |
+          if ($env:TAG -notmatch '^v(\d+\.\d+\.\d+)$') {
+            throw "El tag '$env:TAG' no tiene el formato vX.Y.Z"
+          }
+          $version = $Matches[1]
+          $repo = if ($env:GITHUB_WORKSPACE) { $env:GITHUB_WORKSPACE } else { (Get-Location).Path }
+
+          $targets = @(
+            @{ File = 'apps/desktop/src-tauri/tauri.conf.json'; Pattern = '("version"\s*:\s*)"[^"]*"'; Replace = '${1}"' + $version + '"' },
+            @{ File = 'apps/desktop/package.json';               Pattern = '("version"\s*:\s*)"[^"]*"'; Replace = '${1}"' + $version + '"' },
+            @{ File = 'apps/desktop/src-tauri/Cargo.toml';       Pattern = '(?m)^version = "[^"]*"';    Replace = 'version = "' + $version + '"' }
+          )
+
+          foreach ($t in $targets) {
+            $file = Join-Path $repo $t.File
+            $original = [System.IO.File]::ReadAllText($file)
+            $updated = $original -replace $t.Pattern, $t.Replace
+            if ($updated -eq $original) { throw "No se encontró la versión en $file" }
+            [System.IO.File]::WriteAllText($file, $updated)
+          }
+          Write-Host "Versión de la app: $version"
+
+      # 7. Compilar y publicar: tauri-action ejecuta "tauri build",
+      #    crea el release y le adjunta el instalador.
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: apps/desktop
+          args: --bundles nsis
+          tagName: ${{ env.TAG }}
+          releaseName: Rumi ${{ env.TAG }}
+          releaseBody: |
+            Necesita Java 21 o superior instalado.
+            Windows puede mostrar "Windows protegió su PC": Más información → Ejecutar de todas formas.
+          releaseDraft: true      # queda como borrador para que lo revises antes de publicarlo
